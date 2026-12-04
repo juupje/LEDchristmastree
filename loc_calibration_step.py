@@ -4,7 +4,6 @@ import cv2 as cv
 from time import sleep
 import queue, threading
 import numpy as np
-from math import ceil, floor
 import requests
 import argparse
 import os, shutil
@@ -50,28 +49,22 @@ class CamReader(threading.Thread):
     def read(self):
         return self.q.get()
 
-def _collect_cluster(i, j, x, visited, r=1.45):
-    cluster = [[i,j]]
-    visited[i,j] = True
-    r2 = r**2
-    for k in range(ceil(max(i-r,0)), floor(min(i+r+1, x.shape[0]))):
-        for l in range(ceil(max(j-r,0)), floor(min(j+r+1, x.shape[1]))):
-            if(visited[k,l]): continue
-            if(x[k,l]):
-                if((i-k)**2+(j-l)**2<r2):
-                    cluster += _collect_cluster(k, l, x, visited, r)
-                    visited[k,l] = True
-    return cluster
-
 def find_clusters(x):
-    clusters = []
-    visited = np.zeros(x.shape, dtype=bool)
-    for i in range(x.shape[0]):
-        for j in range(x.shape[1]):
-            if(visited[i,j]): continue
-            if(x[i,j]):
-                clusters.append(np.array(_collect_cluster(i,j, x, visited)))
-    return clusters
+    count, labels, _, _ = cv.connectedComponentsWithStats(x, connectivity=8)
+    foreground = np.flatnonzero(labels)
+    if foreground.size == 0:
+        return []
+    foreground_labels = labels.ravel()[foreground]
+    order = np.argsort(foreground_labels, kind="stable")
+    sorted_labels = foreground_labels[order]
+    sorted_pixels = foreground[order]
+    split_points = np.flatnonzero(np.diff(sorted_labels)) + 1
+    pixel_groups = np.split(sorted_pixels, split_points)
+    return [
+        np.column_stack(np.unravel_index(pixels, x.shape))
+        for pixels in pixel_groups
+        if pixels.size
+    ]
 
 def min_enclosing_circle(x):
     c = np.mean(x, axis=0)
@@ -119,9 +112,10 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
 
     cam = cv.VideoCapture(camera)
     reader = CamReader(cam)
-    #t = threading.Thread(target=lambda: reader(cam))
-    reader.daemon = True
-    reader.start()
+    cam.set(cv.CAP_PROP_FRAME_WIDTH, 640)
+    cam.set(cv.CAP_PROP_FRAME_HEIGHT, 480)
+    cam.set(cv.CAP_PROP_FPS, 10)
+    cam.set(cv.CAP_PROP_BUFFERSIZE, 1)
 
     if(show):
         cv.namedWindow("cam-binary", cv.WINDOW_AUTOSIZE)
@@ -133,6 +127,8 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
     cam.set(10, brightness)
     cam.set(11, contrast)
     cam.set(12, saturation)
+    reader.daemon = True
+    reader.start()
 
     #first, turn all leds off
     response = requests.post(rest_url+"/all/", json={"power": True})

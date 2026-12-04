@@ -2,6 +2,7 @@ from pathlib import Path
 import subprocess
 import sys
 import threading
+import time
 
 import numpy as np
 from flask import Response, jsonify, render_template, request
@@ -199,13 +200,26 @@ def register_calibration_routes(app, led_util):
 
             camera = cv2.VideoCapture(camera_id)
             try:
+                camera.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
+                camera.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
+                camera.set(cv2.CAP_PROP_FPS, 10)
+                camera.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                last_frame_time = 0.0
                 while camera.isOpened():
                     success, frame = camera.read()
                     if not success:
                         break
+                    delay = 0.1 - (time.monotonic() - last_frame_time)
+                    if delay > 0:
+                        time.sleep(delay)
+                    last_frame_time = time.monotonic()
+                    height, width = frame.shape[:2]
+                    scale = min(1.0, 640 / width, 480 / height)
+                    if scale < 1.0:
+                        frame = cv2.resize(frame, (int(width * scale), int(height * scale)))
                     height, width = frame.shape[:2]
                     cv2.line(frame, (width // 2, 0), (width // 2, height), (32, 54, 236), 2)
-                    encoded, image = cv2.imencode(".jpg", frame)
+                    encoded, image = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 75])
                     if encoded:
                         yield b"--frame\r\nContent-Type: image/jpeg\r\n\r\n" + image.tobytes() + b"\r\n"
             finally:
