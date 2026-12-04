@@ -234,7 +234,7 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("angle", help="Rotation angle of tree", type=int)
-    parser.add_argument("--cam", "-c", help="The camera to use", default=0)
+    parser.add_argument("--cam", "-c", help="The camera to use", type=int, default=0)
     parser.add_argument("--ids", "-i", help="ID of LED", type=int, nargs="+")
     parser.add_argument("--no-show", help="Do not show camera windows", action='store_true')
     parser.add_argument("--ybox", help="Vertical box that frames the tree. Given in the format 'min:max'")
