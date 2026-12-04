@@ -1,6 +1,7 @@
 from pathlib import Path
 import subprocess
 import sys
+import signal
 import threading
 import time
 
@@ -73,7 +74,13 @@ def register_calibration_routes(app, led_util):
                         state["output"] = "\n".join(output_lines[-30:])
             return_code = process.wait()
             if return_code != 0:
-                details = "\n".join(output_lines[-8:]) or f"Process exited with code {return_code}"
+                if return_code < 0:
+                    signal_name = signal.Signals(-return_code).name
+                    details = "\n".join(output_lines[-8:]) or f"Process was killed by {signal_name} ({return_code})"
+                    if return_code == -signal.SIGKILL:
+                        details += ". SIGKILL may come from the OOM killer; check `journalctl -k` for an out-of-memory event."
+                else:
+                    details = "\n".join(output_lines[-8:]) or f"Process exited with code {return_code}"
                 raise RuntimeError(details)
             if operation == "regression":
                 coordinates = read_coordinates()
@@ -121,7 +128,7 @@ def register_calibration_routes(app, led_util):
         if angle not in ANGLES or camera < 0:
             return jsonify(success=False, message="Choose one of the eight angles and a valid camera index"), 400
         command = [
-            sys.executable, str(CAPTURE_SCRIPT), str(angle), "--cam", str(camera), "--no-show",
+            sys.executable, "-u", str(CAPTURE_SCRIPT), str(angle), "--cam", str(camera), "--no-show",
             "--api", "http://127.0.0.1:8080/api",
         ]
         if not launch("capture", command, angle):
@@ -133,7 +140,7 @@ def register_calibration_routes(app, led_util):
         if len(completed_angles()) != len(ANGLES):
             return jsonify(success=False, message="Capture all eight angles before running regression"), 409
         command = [
-            sys.executable, str(REGRESSION_SCRIPT),
+            sys.executable, "-u", str(REGRESSION_SCRIPT),
             "--locations", str(LOCATION_DIR), "--output", str(RESULT_FILE),
         ]
         if not launch("regression", command):

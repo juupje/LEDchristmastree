@@ -47,7 +47,12 @@ class CamReader(threading.Thread):
             self.q.put(frame)
     
     def read(self):
-        return self.q.get()
+        try:
+            return self.q.get(timeout=5)
+        except queue.Empty as error:
+            if self.stopped():
+                raise RuntimeError("Camera stopped before producing a frame") from error
+            raise RuntimeError("No camera frame received within 5 seconds; check camera connection and camera index") from error
 
 def find_clusters(x):
     count, labels, _, _ = cv.connectedComponentsWithStats(x, connectivity=8)
@@ -116,6 +121,9 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
     cam.set(cv.CAP_PROP_FRAME_HEIGHT, 480)
     cam.set(cv.CAP_PROP_FPS, 10)
     cam.set(cv.CAP_PROP_BUFFERSIZE, 1)
+    if not cam.isOpened():
+        cam.release()
+        raise RuntimeError(f"Could not open camera {camera}")
 
     if(show):
         cv.namedWindow("cam-binary", cv.WINDOW_AUTOSIZE)
