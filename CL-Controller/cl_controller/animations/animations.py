@@ -57,6 +57,10 @@ info = {
     "camera": {
         "name": "Camera",
         "description": "Play animation based on video input."
+    },
+    "audio": {
+        "name": "Audio",
+        "description": "Play animation based on audio input."
     }
 }
 names = list(info.keys())
@@ -124,6 +128,10 @@ class AnimData:
             from . import geodesic
             importlib.reload(geodesic)
             return geodesic.Geodesic
+        elif(name=="audio"):
+            from . import audio
+            importlib.reload(audio)
+            return audio.Audio
         elif(name=="camera"):
             from . import video
             importlib.reload(video)

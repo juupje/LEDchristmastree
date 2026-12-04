@@ -1,10 +1,11 @@
-from .animations import Animation, get_locations
+from cl_controller.animations.animations import Animation, get_locations
 import pyaudio
 import numpy as np
+from cl_controller.utils import Color
 import time
 
 # Configuration
-CHUNK = 1024       
+CHUNK = 4096       
 FORMAT = pyaudio.paInt16
 CHANNELS = 2
 RATE = 44100
@@ -24,13 +25,13 @@ def visualize_terminal(fft_data):
     highs = np.mean(fft_mag[100:500])
     
     # Scaling (You will likely need to tweak these dividers!)
-    b_bar = '#' * int(bass / 500)
-    m_bar = '-' * int(mids / 500)
-    h_bar = '.' * int(highs / 500)
+    b_bar = '#' * int(bass / 100000)
+    m_bar = '-' * int(mids / 100000)
+    h_bar = '.' * int(highs / 100000)
     
     # Print with carriage return \r to stay on one line
     print(f"\r[BASS]: {b_bar[:20].ljust(20)} [MID]: {m_bar[:20].ljust(20)} [TREBLE]: {h_bar[:20].ljust(20)}", end="")
-
+    #print(f"\r[BASS]: {bass} [MID]: {mids} [TREBLE]: {highs}", end="")
 def anim_spectral_height(coords, volume, spectrum, t):
     """
     Maps low frequencies to the bottom of the tree (low Y/Z)
@@ -123,10 +124,9 @@ class AudioEngine:
             data = self.stream.read(CHUNK, exception_on_overflow=False)
             # Convert raw bytes to integers
             audio_data = np.frombuffer(data, dtype=np.int16)
-            
             # 1. Calculate Volume (RMS) and normalize roughly 0-1
             volume = np.sqrt(np.mean(audio_data**2)) / 10000.0
-            
+            print(volume)
             # 2. Calculate Spectrum (FFT)
             # We use rfft to get the positive frequency components
             fft_data = np.abs(np.fft.rfft(audio_data))
@@ -158,6 +158,7 @@ class Audio(Animation):
             "default": "spectral height",
         }
     }
+    settings = list(instructions.keys())
 
     def setup(self, **kwargs):
         self.coords = np.array(get_locations())
@@ -189,7 +190,7 @@ class Audio(Animation):
             rgb_values = self.renderer(self.coords, vol, spectrum, time.time() - start_time)*self.brightness
             for i in range(self.num_leds):
                 r, g, b = rgb_values[i]
-                self.strip.setPixelColor(i, self.strip.Color(int(r), int(g), int(b)))
+                self.strip.setPixelColor(i, Color(int(r), int(g), int(b)))
             self.strip.show()
             self._stop_event.wait(1./60)  # 60 FPS
 
