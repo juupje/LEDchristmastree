@@ -171,9 +171,10 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
                 cv.imwrite(f"images/raw/{rotation:d}/{i:d}.jpg", img) #save the image to check
                 cv.imwrite(f"images/filtered/{rotation:d}/{i:d}.jpg", binary) #save the image to check
                 cv.imwrite(f"images/processed/{rotation:d}/{i:d}.jpg", copy) #save the image to check
-                if(cv.waitKey(1)==27):
-                    stop = True
-                    break
+                if(show):
+                    if(cv.waitKey(1)==27):
+                        stop = True
+                        break
                 
                 post_request["state"] = False #turn it off
                 count2 = 0
