@@ -4,7 +4,6 @@ import cv2 as cv
 from time import sleep
 import queue, threading
 import numpy as np
-from math import ceil, floor
 import requests
 import argparse
 import os, shutil
@@ -48,30 +47,29 @@ class CamReader(threading.Thread):
             self.q.put(frame)
     
     def read(self):
-        return self.q.get()
-
-def _collect_cluster(i, j, x, visited, r=1.45):
-    cluster = [[i,j]]
-    visited[i,j] = True
-    r2 = r**2
-    for k in range(ceil(max(i-r,0)), floor(min(i+r+1, x.shape[0]))):
-        for l in range(ceil(max(j-r,0)), floor(min(j+r+1, x.shape[1]))):
-            if(visited[k,l]): continue
-            if(x[k,l]):
-                if((i-k)**2+(j-l)**2<r2):
-                    cluster += _collect_cluster(k, l, x, visited, r)
-                    visited[k,l] = True
-    return cluster
+        try:
+            return self.q.get(timeout=5)
+        except queue.Empty as error:
+            if self.stopped():
+                raise RuntimeError("Camera stopped before producing a frame") from error
+            raise RuntimeError("No camera frame received within 5 seconds; check camera connection and camera index") from error
 
 def find_clusters(x):
-    clusters = []
-    visited = np.zeros(x.shape, dtype=bool)
-    for i in range(x.shape[0]):
-        for j in range(x.shape[1]):
-            if(visited[i,j]): continue
-            if(x[i,j]):
-                clusters.append(np.array(_collect_cluster(i,j, x, visited)))
-    return clusters
+    count, labels, _, _ = cv.connectedComponentsWithStats(x, connectivity=8)
+    foreground = np.flatnonzero(labels)
+    if foreground.size == 0:
+        return []
+    foreground_labels = labels.ravel()[foreground]
+    order = np.argsort(foreground_labels, kind="stable")
+    sorted_labels = foreground_labels[order]
+    sorted_pixels = foreground[order]
+    split_points = np.flatnonzero(np.diff(sorted_labels)) + 1
+    pixel_groups = np.split(sorted_pixels, split_points)
+    return [
+        np.column_stack(np.unravel_index(pixels, x.shape))
+        for pixels in pixel_groups
+        if pixels.size
+    ]
 
 def min_enclosing_circle(x):
     c = np.mean(x, axis=0)
@@ -113,15 +111,19 @@ def process_image(img, ybox: tuple | None=None):
         return c, r, binary
     return None, None, binary
 
-def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tuple | None =None, camera=0):
+def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tuple | None =None, camera=0, rest_url="http://raspberrypi4.local/api"):
     for x in ["raw", "filtered", "processed"]:
         os.makedirs(f"images/{x}/{rotation:d}", exist_ok=True)
 
     cam = cv.VideoCapture(camera)
     reader = CamReader(cam)
-    #t = threading.Thread(target=lambda: reader(cam))
-    reader.daemon = True
-    reader.start()
+    cam.set(cv.CAP_PROP_FRAME_WIDTH, 640)
+    cam.set(cv.CAP_PROP_FRAME_HEIGHT, 480)
+    cam.set(cv.CAP_PROP_FPS, 10)
+    cam.set(cv.CAP_PROP_BUFFERSIZE, 1)
+    if not cam.isOpened():
+        cam.release()
+        raise RuntimeError(f"Could not open camera {camera}")
 
     if(show):
         cv.namedWindow("cam-binary", cv.WINDOW_AUTOSIZE)
@@ -133,9 +135,9 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
     cam.set(10, brightness)
     cam.set(11, contrast)
     cam.set(12, saturation)
+    reader.daemon = True
+    reader.start()
 
-    rest_url = "http://raspberrypi4.local/api"
-    
     #first, turn all leds off
     response = requests.post(rest_url+"/all/", json={"power": True})
     if(response.status_code!=200):
@@ -177,9 +179,10 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
                 cv.imwrite(f"images/raw/{rotation:d}/{i:d}.jpg", img) #save the image to check
                 cv.imwrite(f"images/filtered/{rotation:d}/{i:d}.jpg", binary) #save the image to check
                 cv.imwrite(f"images/processed/{rotation:d}/{i:d}.jpg", copy) #save the image to check
-                if(cv.waitKey(1)==27):
-                    stop = True
-                    break
+                if(show):
+                    if(cv.waitKey(1)==27):
+                        stop = True
+                        break
                 
                 post_request["state"] = False #turn it off
                 count2 = 0
@@ -231,10 +234,11 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
 if __name__=="__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("angle", help="Rotation angle of tree", type=int)
-    parser.add_argument("--cam", "-c", help="The camera to use", default=0)
+    parser.add_argument("--cam", "-c", help="The camera to use", type=int, default=0)
     parser.add_argument("--ids", "-i", help="ID of LED", type=int, nargs="+")
     parser.add_argument("--no-show", help="Do not show camera windows", action='store_true')
     parser.add_argument("--ybox", help="Vertical box that frames the tree. Given in the format 'min:max'")
+    parser.add_argument("--api", help="Controller API base URL", default="http://raspberrypi4.local/api")
     args = vars(parser.parse_args())
 
     if not os.path.exists("locations"):
@@ -245,4 +249,4 @@ if __name__=="__main__":
         l, u = ybox.strip().split(":")
         ybox = (int(l) if len(l)>0 else 0,int(u) if len(u)>0 else None)
         print("Using ybox:",ybox)
-    main(show=not args["no_show"], rotation=args["angle"], leds=args["ids"], ybox=ybox, camera=args["cam"])
+    main(show=not args["no_show"], rotation=args["angle"], leds=args["ids"], ybox=ybox, camera=args["cam"], rest_url=args["api"])

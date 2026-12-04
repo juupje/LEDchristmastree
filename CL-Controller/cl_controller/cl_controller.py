@@ -75,12 +75,22 @@ class LEDUtil():
             return {"success": False, "message": ""}
 
 def create_app(**kwargs):
+    calibration = kwargs.pop('calibration', False)
     logging.debug("Starting")
     animdata = anim.AnimData(**kwargs)
     led_util = LEDUtil()
     root_path = os.path.dirname(os.path.abspath(__file__))
     print("Using root path", root_path)
     app = Flask(__name__, root_path=root_path, template_folder='assets/templates', static_folder='assets/static')
+    app.config["CALIBRATION_ENABLED"] = calibration
+
+    @app.context_processor
+    def inject_calibration_setting():
+        return {"calibration_enabled": app.config["CALIBRATION_ENABLED"]}
+
+    if calibration:
+        from cl_controller.calibration import register_calibration_routes
+        register_calibration_routes(app, led_util)
 
     @app.route('/')
     def home():
