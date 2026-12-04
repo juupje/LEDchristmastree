@@ -113,7 +113,7 @@ def process_image(img, ybox: tuple | None=None):
         return c, r, binary
     return None, None, binary
 
-def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tuple | None =None, camera=0):
+def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tuple | None =None, camera=0, rest_url="http://raspberrypi4.local/api"):
     for x in ["raw", "filtered", "processed"]:
         os.makedirs(f"images/{x}/{rotation:d}", exist_ok=True)
 
@@ -134,8 +134,6 @@ def main(show:bool=True, rotation:int=0, leds: list[int] | None = None, ybox: tu
     cam.set(11, contrast)
     cam.set(12, saturation)
 
-    rest_url = "http://raspberrypi4.local/api"
-    
     #first, turn all leds off
     response = requests.post(rest_url+"/all/", json={"power": True})
     if(response.status_code!=200):
@@ -235,6 +233,7 @@ if __name__=="__main__":
     parser.add_argument("--ids", "-i", help="ID of LED", type=int, nargs="+")
     parser.add_argument("--no-show", help="Do not show camera windows", action='store_true')
     parser.add_argument("--ybox", help="Vertical box that frames the tree. Given in the format 'min:max'")
+    parser.add_argument("--api", help="Controller API base URL", default="http://raspberrypi4.local/api")
     args = vars(parser.parse_args())
 
     if not os.path.exists("locations"):
@@ -245,4 +244,4 @@ if __name__=="__main__":
         l, u = ybox.strip().split(":")
         ybox = (int(l) if len(l)>0 else 0,int(u) if len(u)>0 else None)
         print("Using ybox:",ybox)
-    main(show=not args["no_show"], rotation=args["angle"], leds=args["ids"], ybox=ybox, camera=args["cam"])
+    main(show=not args["no_show"], rotation=args["angle"], leds=args["ids"], ybox=ybox, camera=args["cam"], rest_url=args["api"])

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tree calibration</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='calibration.css') }}">
+    <script defer src="{{ url_for('static', filename='calibration.js') }}"></script>
+</head>
+<body>
+    <header class="topbar">
+        <a class="wordmark" href="/home"><span class="mark">CL</span> Tree controller</a>
+        <a class="back-link" href="/home">Back to controls <span aria-hidden="true">↗</span></a>
+    </header>
+    <main>
+        <section class="intro">
+            <div>
+                <p class="eyebrow">SETUP / SPATIAL MAPPING</p>
+                <h1>LED calibration</h1>
+                <p class="intro-copy">Capture the tree from eight positions, solve its 3D layout, then repair any uncertain LEDs.</p>
+            </div>
+            <div class="status-pill" id="task-status"><span class="status-dot"></span><span id="status-text">Ready to calibrate</span></div>
+        </section>
+
+        <section class="capture-layout" aria-label="Calibration capture">
+            <div class="capture-main">
+                <div class="section-heading">
+                    <div><p class="eyebrow">01 — CAPTURE</p><h2>Rotation sequence</h2><p class="step-counter" id="step-counter">STEP 1 / 8</p></div>
+                    <label class="camera-field">Camera <input id="camera-index" type="number" min="0" value="0" aria-label="Camera index"></label>
+                </div>
+                <div class="steps" id="steps" aria-label="Eight calibration angles"></div>
+                <div class="capture-actions">
+                    <button class="button button-primary" id="capture-button"><span aria-hidden="true">●</span> Capture selected angle</button>
+                    <button class="button button-secondary" id="regression-button" disabled><span aria-hidden="true">∿</span> Run regression</button>
+                    <label class="preview-toggle"><input type="checkbox" id="preview-toggle"> Show camera alignment</label>
+                </div>
+                <p class="task-message" id="task-message" aria-live="polite">Select an angle, rotate the tree to match, then capture.</p>
+            </div>
+            <aside class="preview-panel" id="preview-panel" hidden>
+                <div class="preview-heading"><span>LIVE CAMERA</span><span class="live-indicator">LIVE</span></div>
+                <div class="camera-frame"><img id="camera-feed" alt="Live camera view with a vertical center alignment line"></div>
+                <p>Center the tree on the red line before capturing.</p>
+            </aside>
+        </section>
+
+        <section class="results" id="results" hidden>
+            <div class="section-heading result-heading">
+                <div><p class="eyebrow">02 — REVIEW</p><h2>Coordinate assignments</h2></div>
+                <div class="result-tools">
+                    <label class="filter-field">Show <select id="coordinate-filter"><option value="missing">Needs attention</option><option value="all">All LEDs</option></select></label>
+                    <span class="missing-count" id="missing-count"></span>
+                </div>
+            </div>
+            <p class="result-note">Rows with incomplete coordinates need a manual XYZ value. LED controls can briefly light an individual pixel for identification.</p>
+            <div class="coordinate-table-wrap">
+                <table class="coordinate-table">
+                    <thead><tr><th>LED</th><th>X</th><th>Y</th><th>Z</th><th>Identify</th><th></th></tr></thead>
+                    <tbody id="coordinate-rows"></tbody>
+                </table>
+                <p class="empty-state" id="empty-state" hidden>All LEDs have coordinates. Use “All LEDs” to inspect or adjust assignments.</p>
+            </div>
+        </section>
+
+        <output class="toast" id="toast" aria-live="polite"></output>
+    </main>
+</body>
+</html>

@@ -1,6 +1,19 @@
 #!/usr/bin/env bash
 source /home/$USER/miniforge3/etc/profile.d/conda.sh
 conda activate flask-env
+CALIBRATION_ENABLED=0
+for argument in "$@"; do
+	case "$argument" in
+		--calibration)
+			CALIBRATION_ENABLED=1
+			;;
+		*)
+			printf 'Unknown option: %s\nUsage: %s [--calibration]\n' "$argument" "$0" >&2
+			exit 2
+			;;
+	esac
+done
+export CALIBRATION_ENABLED
 SCRIPTPATH="$( cd -- "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
 cd $SCRIPTPATH
 python3 -m gunicorn  --bind 0.0.0.0:8080 --preload --workers=1 -k gevent --timeout 40 --chdir "$SCRIPTPATH" 'wsgi:main()'
