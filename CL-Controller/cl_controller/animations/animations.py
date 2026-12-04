@@ -3,6 +3,7 @@ import numpy as np
 import importlib
 from abc import abstractmethod
 from typing import List
+import os
 
 info = {
     "fade": {
@@ -61,7 +62,7 @@ info = {
 names = list(info.keys())
 
 locations = None
-animation_file = "animations/locations.npy"
+animation_file = os.path.join(os.path.dirname(__file__), "locations.npy")
 def get_locations():
     global locations
     if(locations is None):
@@ -75,7 +76,7 @@ class AnimData:
             cls._instance = super(AnimData, cls).__new__(cls)
         return cls._instance
 
-    def __init__(self,anim_file="animations/locations.npy", audio_enabled=False, video_enabled=False, **kwargs):
+    def __init__(self, anim_file=animation_file, audio_enabled=False, video_enabled=False, **kwargs):
         global names, info, animation_file
         animation_file = anim_file
         self.names = names.copy()

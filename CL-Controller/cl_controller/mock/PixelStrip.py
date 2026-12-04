@@ -26,7 +26,7 @@ class PixelStrip:
         return self.leds[pixel]
 
     def numPixels(self):
-        return 100
+        return len(self.leds)
     
     def show(self):
         if self.begun:
