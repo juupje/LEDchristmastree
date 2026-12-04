@@ -8,10 +8,18 @@
     <script defer src="{{ url_for('static', filename='calibration.js') }}"></script>
 </head>
 <body>
-    <header class="topbar">
-        <a class="wordmark" href="/home"><span class="mark">CL</span> Tree controller</a>
-        <a class="back-link" href="/home">Back to controls <span aria-hidden="true">↗</span></a>
-    </header>
+    <nav class="controller-nav" aria-label="Main navigation">
+        <div class="nav-inner">
+            <a class="wordmark" href="/home">Christmastree Lights</a>
+            <div class="nav-links">
+                <a href="/home#leds">LEDs</a>
+                <a href="/home#anim">Animations</a>
+                <a href="/home#controller">Controller</a>
+                <a href="/presets">Presets</a>
+                <a class="active" href="/calibration" aria-current="page">Calibration</a>
+            </div>
+        </div>
+    </nav>
     <main>
         <section class="intro">
             <div>
