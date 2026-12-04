@@ -9,6 +9,8 @@ def main(*args, **kwargs):
     print("args:", args, "kwargs:", kwargs)
     os.makedirs("logs", exist_ok=True)
     calibration_enabled = os.environ.get("CALIBRATION_ENABLED", "0") == "1"
+    if calibration_enabled:
+        logging.info("Calibration enabled")
     now = datetime.now()
     time = now.strftime("%d-%m-%Y_%H-%M-%S")
     logging.basicConfig(level=logging.INFO, filename=f"logs/log_{time}.log", filemode='w', format='%(asctime)s - %(levelname)s, %(module)s: %(message)s')
