@@ -41,8 +41,11 @@ Now comes the fun part.
 5. Activate the service through `sudo systemctl enable cl-server.service`
 6. Lights turn on?
 7. Connect to [http://raspberrypi.local:8080/home](http://raspberrypi.local:8080/home) to access the controller's web interface.
+8. Calibration is disabled by default. To use it with systemd, add `--calibration` to the `ExecStart` command in `cl-server.service` and restart the service. For a manual launch, stop the service first, then run `./run --calibration` from the `CL-Controller` directory. Without the flag, the calibration tab and camera endpoints are disabled. The workflow is available at [http://raspberrypi.local:8080/calibration](http://raspberrypi.local:8080/calibration).
 
 #### 2. Calibrating the LEDs
+The controller now includes a browser-based workflow at `/calibration`. Select each 45-degree angle, rotate the tree to that mark, and capture the step. The camera preview includes a center alignment line. After all eight captures, run regression; LEDs without a complete coordinate are listed for manual X/Y/Z entry and individual identification. Saved coordinates are written to `locations.npy` and `CL-Controller/cl_controller/animations/locations.npy`.
+
 Get a wooden board or piece of paper. Draw a circle on it that is approximately the same size as the stand of the Christmas Tree. Indicate a spot on the circle and draw further spots separated by 45 degrees (or 22.5 degrees if you've got too much time on your hands and would like better precision of the animations later on).
 
 Position the tree in the middle of a dark room (you can keep the lights on for now) on top of the board or paper. Make sure it is nicely centered on the circle. Rotate the tree such that something on it (perhaps one of its feet) points to the 0-degree mark on the circle. Point the webcam at it. 
@@ -85,6 +88,8 @@ The following packages are required.
 3. `numpy`
 4. `RPi.GPIO`
 5. `rpi_ws281x`
+6. `requests`
+7. `opencv-python-headless` (camera preview and capture)
 
 Note that `rpi_ws281x`, `RPi.GPIO` and `flask_restx` should be installed with pip, not with conda/mamba.
 
