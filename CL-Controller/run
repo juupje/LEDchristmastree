@@ -38,4 +38,4 @@ done
 export CALIBRATION_ENABLED
 SCRIPTPATH="$( cd -- "$(dirname "$0")" >/dev/null 2>&1 ; pwd -P )"
 cd $SCRIPTPATH
-python3 -m gunicorn  --bind 0.0.0.0:8080 --preload --workers=1 -k gevent --timeout 40 --chdir "$SCRIPTPATH" 'wsgi:main()'
+python3 -m gunicorn --bind 0.0.0.0:8080 --workers=1 --worker-class=gthread --threads=4 --timeout 40 --chdir "$SCRIPTPATH" 'wsgi:main()'
